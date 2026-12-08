@@ -1,1 +1,35 @@
+name: snake
 
+# Redraws the contribution snake every day and on every push.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: draw the snake (gold theme)
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-light.svg?color_snake=#8a6a38&color_dots=#efe7d8,#e2cfa8,#cfb07a,#b0915a,#7d6036
+            dist/snake-dark.svg?color_snake=#e6c88f&color_dots=#161b22,#3b3020,#6b5433,#a6844c,#d9b878
+
+      - name: publish to the "output" branch
+        run: |
+          cd dist
+          git init -q -b output
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "update snake"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" output
